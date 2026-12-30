@@ -279,6 +279,26 @@ Estimate reads and writes separately, because they need opposite solutions.
 
 **What users feel:** under 100 ms is instant, under 300 ms is good for a page, over 1 second is slow.
 
+### Average and percentiles (p50, p95, p99)
+
+**p99 = 200 ms** means that 99% of the requests finished within 200 ms and 1% were slower.
+
+Example with 100 requests: 90 take 50 ms, 8 take 200 ms, 2 take 3,000 ms.
+
+| Measure | Value | Tells you | Use it for |
+|---|---|---|---|
+| Average | 121 ms | Total time ÷ 100 | Load and capacity |
+| p50 (median) | 50 ms | A typical user | The normal experience |
+| p95 | 200 ms | 5% are slower | Speed targets and alerts |
+| p99 | 3,000 ms | The slowest 1% | Speed targets and alerts |
+
+- **The average hides slow users.** 121 ms looks fine, but two users waited 3 seconds.
+- **1% is a lot.** 1 million requests a day means 10,000 slow ones. If a page makes 20 calls, 18% of the pages hit at least one slow call (1 − 0.99^20).
+- **p50 and p99 both high:** everything is slow, for example a missing index or an overloaded server.
+- **Only p99 high:** some requests are slow, for example cache misses, locks or a cold start.
+- **Never average the p99 of several servers.** Calculate it from all the requests together.
+- **Say it like this:** "My target is p99 under 300 ms, because an average hides the slowest users."
+
 ---
 
 ## 9. Availability
