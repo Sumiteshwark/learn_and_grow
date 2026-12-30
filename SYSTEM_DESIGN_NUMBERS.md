@@ -297,7 +297,19 @@ Example with 100 requests: 90 take 50 ms, 8 take 200 ms, 2 take 3,000 ms.
 - **p50 and p99 both high:** everything is slow, for example a missing index or an overloaded server.
 - **Only p99 high:** some requests are slow, for example cache misses, locks or a cold start.
 - **Never average the p99 of several servers.** Calculate it from all the requests together.
-- **Say it like this:** "My target is p99 under 300 ms, because an average hides the slowest users."
+
+**What is p99 calculated on?** On any group of requests you choose, usually **one endpoint over a few minutes**. Always say three things:
+
+| Say | Usual choice | Why |
+|---|---|---|
+| Which requests | One endpoint, such as `GET /feed` | Mixing endpoints hides the slow ones |
+| Which time window | 1–5 minutes for alerts, 30 days for the target | A whole day hides a bad 10 minutes |
+| Measured where | At the load balancer | The app server misses the waiting time; the phone also adds the user's network |
+
+- **Why not all endpoints together:** 1,000 health checks of 5 ms and 10 reports of 2,000 ms give a combined p99 of 5 ms. The slow reports are invisible.
+- **How:** take the times from all servers, sort them from fast to slow; of 1,000 requests, the 990th is p99. Monitoring tools do this for you.
+- **Few requests:** with only 50 in the window, p99 is just the slowest one.
+- **Say it like this:** "For the feed endpoint, my target is p99 under 300 ms, measured at the load balancer, because an average hides the slowest users."
 
 ---
 
