@@ -13,22 +13,23 @@ The numbers for back-of-the-envelope estimation in system design: what to assume
 
 1. [Two kinds of numbers](#1-two-kinds-of-numbers)
 2. [The ten numbers to remember](#2-the-ten-numbers-to-remember)
-3. [Assumptions about the users](#3-assumptions-about-the-users)
-4. [Reads and writes by type of app](#4-reads-and-writes-by-type-of-app)
-5. [Sizes of common things](#5-sizes-of-common-things)
-6. [What one machine can do](#6-what-one-machine-can-do)
-7. [Speed](#7-speed)
-8. [Availability](#8-availability)
-9. [Product limits and prices](#9-product-limits-and-prices)
-10. [Maths shortcuts and formulas](#10-maths-shortcuts-and-formulas)
-11. [From a number to a decision](#11-from-a-number-to-a-decision)
-12. [How to do it in an interview](#12-how-to-do-it-in-an-interview)
-13. [Common mistakes](#13-common-mistakes)
-14. [Real systems as a check](#14-real-systems-as-a-check)
-15. [Example 1: URL shortener](#15-example-1-url-shortener)
-16. [Example 2: Chat app](#16-example-2-chat-app)
-17. [Example 3: Video streaming](#17-example-3-video-streaming)
-18. [Sources](#18-sources)
+3. [Units: time, size and count](#3-units-time-size-and-count)
+4. [Assumptions about the users](#4-assumptions-about-the-users)
+5. [Reads and writes by type of app](#5-reads-and-writes-by-type-of-app)
+6. [Sizes of common things](#6-sizes-of-common-things)
+7. [What one machine can do](#7-what-one-machine-can-do)
+8. [Speed](#8-speed)
+9. [Availability](#9-availability)
+10. [Product limits and prices](#10-product-limits-and-prices)
+11. [Maths shortcuts and formulas](#11-maths-shortcuts-and-formulas)
+12. [From a number to a decision](#12-from-a-number-to-a-decision)
+13. [How to do it in an interview](#13-how-to-do-it-in-an-interview)
+14. [Common mistakes](#14-common-mistakes)
+15. [Real systems as a check](#15-real-systems-as-a-check)
+16. [Example 1: URL shortener](#16-example-1-url-shortener)
+17. [Example 2: Chat app](#17-example-2-chat-app)
+18. [Example 3: Video streaming](#18-example-3-video-streaming)
+19. [Sources](#19-sources)
 
 ---
 
@@ -68,7 +69,114 @@ Being right within a factor of two or three is enough. 3,000 or 5,000 requests a
 
 ---
 
-## 3. Assumptions about the users
+## 3. Units: time, size and count
+
+Each unit is **1,000 times** the next smaller one. That one rule covers ns to seconds, KB to EB, and thousand to trillion. The exception: **8 bits = 1 byte**.
+
+**Time, from large to small**
+
+| Unit | Name | In one second | Typical example |
+|---|---|---|---|
+| s | second | 1 | A slow page |
+| ms | millisecond, a thousandth | 1,000 | A database query: 1 ms |
+| µs (typed "us") | microsecond, a millionth | 1,000,000 | An SSD read: 100 µs |
+| ns | nanosecond, a billionth | 1,000,000,000 | A memory read: 100 ns |
+
+```text
+1 s = 1,000 ms = 1,000,000 µs = 1,000,000,000 ns
+```
+
+- **Going smaller, multiply by 1,000:** 0.5 ms = 500 µs = 500,000 ns.
+- **Going larger, divide by 1,000:** 250,000 ns = 250 µs = 0.25 ms.
+- **Do not mix up ns and nm.** ns is time; nm is a nanometre, a length used for computer chips.
+
+**Longer times, in seconds**
+
+| Time | Exact | Use |
+|---|---|---|
+| 1 minute | 60 | 60 |
+| 1 hour | 3,600 | 4,000 |
+| 1 day | 86,400 | 100,000 |
+| 1 month (30 days) | 2,592,000 | 2.5 million |
+| 1 year | 31,536,000 | 30 million |
+
+**Counts**
+
+| Short | Name | Zeros | In lakh and crore |
+|---|---|---|---|
+| K | thousand | 3 | |
+| M | million | 6 | 10 lakh |
+| B | billion | 9 | 100 crore |
+| T | trillion | 12 | 1 lakh crore |
+
+1 lakh = 100,000 and 1 crore = 10 million.
+
+**Sizes**
+
+| Unit | Bytes | Typical example |
+|---|---|---|
+| bit | 1/8 | One yes or no |
+| byte (B) | 1 | One English letter |
+| KB | 1 thousand | A database row |
+| MB | 1 million | A photo: 0.2 to 2 MB |
+| GB | 1 billion | Half an hour of 1080p video |
+| TB | 1 trillion | One database: 2–3 TB |
+| PB | 1,000 TB | The videos of a large site |
+| EB | 1,000 PB | The largest companies |
+
+- **KB or KiB:** 1 KB is 1,000 bytes and 1 KiB is 1,024 bytes. In an estimate, treat them as the same: even at TB and TiB the difference is only 10%.
+
+**Network speed: bits, not bytes**
+
+A small **b** means bits and a large **B** means bytes. Networks are sold in bits, files are measured in bytes, so **divide by 8**.
+
+| Speed | In bytes | Time to send 1 GB |
+|---|---|---|
+| 10 Mbit/s | 1.25 MB/s | 13 minutes |
+| 100 Mbit/s | 12.5 MB/s | 80 seconds |
+| 1 Gbit/s | 125 MB/s | 8 seconds |
+| 10 Gbit/s | 1.25 GB/s | 0.8 seconds |
+
+**From time to speed**
+
+If one worker does things one after another: **per second = 1 second ÷ time for one.**
+
+| One takes | In one second |
+|---|---|
+| 100 ms | 10 |
+| 10 ms | 100 |
+| 1 ms | 1,000 |
+| 100 µs | 10,000 |
+| 1 µs | 1 million |
+| 100 ns | 10 million |
+
+**Powers of two**
+
+| Power | About | Where you meet it |
+|---|---|---|
+| 2^10 | 1 thousand | KiB |
+| 2^20 | 1 million | MiB |
+| 2^30 | 1 billion | GiB |
+| 2^31 | 2.1 billion | Largest signed 32-bit id, so use 64-bit ids for big tables |
+| 2^32 | 4.3 billion | All IPv4 addresses |
+| 2^40 | 1 trillion | TiB |
+| 2^63 | 9 billion billion | Largest signed 64-bit id |
+
+**Short forms**
+
+| Short | Means |
+|---|---|
+| QPS, RPS | Queries or requests per second |
+| TPS | Transactions per second |
+| IOPS | Disk reads and writes per second |
+| DAU, MAU | Daily and monthly active users |
+| RTT | Round-trip time: there and back over the network |
+| p50 | Half of the requests are faster than this |
+| p99 | 99% of the requests are faster than this; 1 in 100 is slower |
+
+---
+
+## 4. Assumptions about the users
 
 | What | Start with | Why |
 |---|---|---|
@@ -89,7 +197,7 @@ Being right within a factor of two or three is enough. 3,000 or 5,000 requests a
 
 ---
 
-## 4. Reads and writes by type of app
+## 5. Reads and writes by type of app
 
 Estimate reads and writes separately, because they need opposite solutions.
 
@@ -106,7 +214,7 @@ Estimate reads and writes separately, because they need opposite solutions.
 
 ---
 
-## 5. Sizes of common things
+## 6. Sizes of common things
 
 | Item | Size | 1 million of them |
 |---|---|---|
@@ -125,7 +233,7 @@ Estimate reads and writes separately, because they need opposite solutions.
 
 ---
 
-## 6. What one machine can do
+## 7. What one machine can do
 
 | Machine | Plan with | When it is not enough |
 |---|---|---|
@@ -147,7 +255,7 @@ Estimate reads and writes separately, because they need opposite solutions.
 
 ---
 
-## 7. Speed
+## 8. Speed
 
 | Step | Time | If a memory read took 1 second |
 |---|---|---|
@@ -173,7 +281,7 @@ Estimate reads and writes separately, because they need opposite solutions.
 
 ---
 
-## 8. Availability
+## 9. Availability
 
 | Target | Down per year | Down per month | What it needs |
 |---|---|---|---|
@@ -187,7 +295,7 @@ Estimate reads and writes separately, because they need opposite solutions.
 
 ---
 
-## 9. Product limits and prices
+## 10. Product limits and prices
 
 Good to know, not essential. Checked in December 2026.
 
@@ -214,7 +322,7 @@ Memory costs more than 100 times as much as object storage. That is why only the
 
 ---
 
-## 10. Maths shortcuts and formulas
+## 11. Maths shortcuts and formulas
 
 **Shortcuts**
 
@@ -247,7 +355,7 @@ Memory costs more than 100 times as much as object storage. That is why only the
 
 ---
 
-## 11. From a number to a decision
+## 12. From a number to a decision
 
 | Compare | Below the limit | Above the limit |
 |---|---|---|
@@ -271,7 +379,7 @@ Memory costs more than 100 times as much as object storage. That is why only the
 
 ---
 
-## 12. How to do it in an interview
+## 13. How to do it in an interview
 
 1. **Ask first:** "How many daily users? What is the main action? Text or media?"
 2. **Say each assumption aloud:** "I'll assume 10% are active daily. Is that fine?"
@@ -284,7 +392,7 @@ Memory costs more than 100 times as much as object storage. That is why only the
 
 ---
 
-## 13. Common mistakes
+## 14. Common mistakes
 
 - Mixing bits and bytes: the result is wrong by a factor of 8.
 - Planning for the average instead of the peak.
@@ -297,7 +405,7 @@ Memory costs more than 100 times as much as object storage. That is why only the
 
 ---
 
-## 14. Real systems as a check
+## 15. Real systems as a check
 
 | System | Measured | What it tells you |
 |---|---|---|
@@ -313,7 +421,7 @@ Memory costs more than 100 times as much as object storage. That is why only the
 
 ---
 
-## 15. Example 1: URL shortener
+## 16. Example 1: URL shortener
 
 **Question:** design a service like Bitly.
 
@@ -344,7 +452,7 @@ Memory costs more than 100 times as much as object storage. That is why only the
 
 ---
 
-## 16. Example 2: Chat app
+## 17. Example 2: Chat app
 
 **Question:** design a chat service like WhatsApp.
 
@@ -377,7 +485,7 @@ Memory costs more than 100 times as much as object storage. That is why only the
 
 ---
 
-## 17. Example 3: Video streaming
+## 18. Example 3: Video streaming
 
 **Question:** design a service like YouTube.
 
@@ -425,9 +533,9 @@ Memory costs more than 100 times as much as object storage. That is why only the
 
 ---
 
-## 18. Sources
+## 19. Sources
 
-**How sure these numbers are:** product limits, availability, video speeds, prices and the real systems come from official pages, papers or published measurements. The machine numbers in section 6 are careful planning values: only a load test gives the real one. The assumptions in section 3 are common rules of thumb; "10% online" in particular varies a lot between sources.
+**How sure these numbers are:** product limits, availability, video speeds, prices and the real systems come from official pages, papers or published measurements. The machine numbers in section 7 are careful planning values: only a load test gives the real one. The assumptions in section 4 are common rules of thumb; "10% online" in particular varies a lot between sources.
 
 - **Machines:** [Hello Interview: modern hardware numbers](https://hellointerview.substack.com/p/modern-hardware-numbers-for-system), [MongoDB: when to shard](https://www.mongodb.com/resources/products/capabilities/sharding), [Amazon RDS storage](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_Storage.html), [Redis benchmarks](https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/benchmarks/), [LinkedIn: Kafka benchmark](https://engineering.linkedin.com/kafka/benchmarking-apache-kafka-2-million-writes-second-three-cheap-machines), [Elasticsearch shard size](https://www.elastic.co/docs/deploy-manage/production-guidance/optimize-performance/size-shards), [Cassandra hardware notes](https://wikitech.wikimedia.org/wiki/Cassandra/Hardware)
 - **Speed and prices:** [Napkin math, measured in 2026](https://github.com/sirupsen/napkin-math), [Latency numbers](https://gist.github.com/jboner/2841832), [CloudFront prices](https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/)
